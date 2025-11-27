@@ -120,9 +120,8 @@ export default function Pricing() {
                 </p>
                 <div className="text-2xl font-bold mb-6">Custom pricing</div>
                 <Link
-                  href="/contact-sales"
-                  className="inline-block bg-[#ee6c4d] text-white px-8 py-3 rounded-lg font-bold hover:bg-[#d95418] transition-colors"
-                >
+                  href="/quote"
+                  className="inline-block bg-[#ee6c4d] text-white px-8 py-3 rounded-lg font-bold hover:bg-[#d95418] transition-colors">
                   Get a Quote
                 </Link>
               </div>

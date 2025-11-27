@@ -23,10 +23,6 @@ export default function Analytics() {
               Track, analyze, and optimize all your connections in one place.
             </p>
 
-            <button className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-[#0a2540] transition-all flex items-center gap-3 group">
-              Get started for free
-              <ArrowRight size={22} className="group-hover:translate-x-1 transition-transform" strokeWidth={2.5} />
-            </button>
 
             <div className="grid grid-cols-2 gap-6 mt-12">
               <AnalyticsFeature

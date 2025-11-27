@@ -1,199 +1,517 @@
 'use client';
 
 import { useState } from 'react';
+import { User2, Mail, Lock, Bell, Shield, Smartphone, Key, Eye, EyeOff } from 'lucide-react';
 
-interface Email {
-  email: string;
-  verified: boolean;
-  primary: boolean;
-}
+type SettingsTab = 'profile' | 'security' | 'notifications' | 'privacy';
 
-export default function DashboardSettingsPage() {
-  // Display Name logic
-  const [displayName, setDisplayName] = useState('Your Name');
-  const [editingName, setEditingName] = useState(false);
-  const [pendingName, setPendingName] = useState(displayName);
+export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+  const [message, setMessage] = useState('');
 
-  // Email logic
-  const [emails, setEmails] = useState<Email[]>([
-    { email: 'your@email.com', verified: true, primary: true },
+  // Profile State
+  const [displayName, setDisplayName] = useState('User Name');
+  const [email, setEmail] = useState('user@email.com');
+  const [bio, setBio] = useState('');
+
+  // Security State
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
+  const [sessions, setSessions] = useState([
+    { id: '1', device: 'Chrome on Windows', location: 'Mumbai, India', lastActive: '2 hours ago', current: true },
+    { id: '2', device: 'Safari on iPhone', location: 'Delhi, India', lastActive: '1 day ago', current: false },
   ]);
-  const [addingEmail, setAddingEmail] = useState(false);
-  const [newEmailInput, setNewEmailInput] = useState('');
 
-  // Functions (no errors, type safe)
-  function startEditingName() {
-    setPendingName(displayName);
-    setEditingName(true);
-  }
-  function saveName() {
-    if (pendingName.trim()) setDisplayName(pendingName.trim());
-    setEditingName(false);
-  }
-  function addEmail() {
-    const email = newEmailInput.trim();
-    if (
-      email &&
-      !emails.some(e => e.email.toLowerCase() === email.toLowerCase())
-    ) {
-      setEmails([
-        ...emails,
-        { email, verified: false, primary: false }
-      ]);
-      setNewEmailInput('');
-      setAddingEmail(false);
-    }
-  }
-  function setPrimary(idx: number) {
-    setEmails(
-      emails.map((e, i) => ({
-        ...e,
-        primary: i === idx,
-      }))
-    );
-  }
-  function removeEmail(idx: number) {
-    let newArr = emails.filter((_, i) => i !== idx);
-    // If removed primary, set first verified as primary
-    if (!newArr.some(e => e.primary) && newArr.length > 0) {
-      const firstVerifiedIdx = newArr.findIndex(e => e.verified);
-      if (firstVerifiedIdx !== -1)
-        newArr = newArr.map((e, i) => ({ ...e, primary: i === firstVerifiedIdx }));
-      else
-        newArr[0].primary = true;
-    }
-    setEmails(newArr);
-  }
-  function markVerified(idx: number) {
-    setEmails(
-      emails.map((e, i) => (i === idx ? { ...e, verified: true } : e))
-    );
+  // Notifications State
+  const [emailNotifications, setEmailNotifications] = useState({
+    linkClicks: true,
+    qrScans: true,
+    weeklyReport: false,
+    securityAlerts: true,
+    productUpdates: false,
+  });
+  const [pushNotifications, setPushNotifications] = useState({
+    linkClicks: false,
+    qrScans: false,
+    securityAlerts: true,
+  });
+
+  // Privacy State
+  const [profileVisibility, setProfileVisibility] = useState<'public' | 'private'>('private');
+  const [analyticsTracking, setAnalyticsTracking] = useState(true);
+  const [dataSharing, setDataSharing] = useState(false);
+
+  // Handlers
+  function showMessage(msg: string) {
+    setMessage(msg);
+    setTimeout(() => setMessage(''), 3000);
   }
 
-  // Sidebar links for theming
-  const sidebarLinks = [
-    { label: 'Profile', selected: true },
-    { label: 'Integrations', selected: false },
-  ];
-  const accountLinks = [
-    'Account details',
-    'Billing and usage',
-    'Users',
-    'Groups',
-  ];
+  function handleProfileUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    showMessage('Profile updated successfully!');
+  }
+
+  function handlePasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      showMessage('All password fields are required!');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showMessage('New passwords do not match!');
+      return;
+    }
+    if (newPassword.length < 8) {
+      showMessage('Password must be at least 8 characters!');
+      return;
+    }
+    showMessage('Password changed successfully!');
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+  }
+
+  function handleToggle2FA() {
+    setTwoFactorEnabled(!twoFactorEnabled);
+    showMessage(twoFactorEnabled ? 'Two-factor authentication disabled' : 'Two-factor authentication enabled');
+  }
+
+  function handleRevokeSession(id: string) {
+    setSessions(sessions.filter(s => s.id !== id));
+    showMessage('Session revoked successfully');
+  }
+
+  function handleNotificationsSave() {
+    showMessage('Notification preferences saved!');
+  }
+
+  function handlePrivacySave() {
+    showMessage('Privacy settings saved!');
+  }
+
+  function handleDeleteAccount() {
+    if (confirm('Are you sure you want to delete your account? This action cannot be undone.')) {
+      showMessage('Account deletion initiated. You will receive a confirmation email.');
+    }
+  }
 
   return (
-    <div className="flex gap-10">
-      {/* Sidebar */}
-      <aside className="w-64 min-w-[220px] bg-white rounded-xl border border-gray-100 py-5 px-3">
-        <div className="mb-5">
-          <div className="text-xs font-bold mb-1 text-gray-800">Your settings</div>
-          {sidebarLinks.map(link => (
-            <button
-              key={link.label}
-              className={`block w-full text-left rounded px-3 py-2 text-sm font-bold ${
-                link.selected ? 'bg-[#e7f1ff] text-[#2953ff]' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >{link.label}</button>
-          ))}
-        </div>
-        <div>
-          <div className="text-xs font-bold mb-1 text-gray-800">Account settings</div>
-          <div className="px-3 py-2 text-gray-500 text-xs font-bold bg-gray-50 rounded mb-2">Org settings ▼</div>
-          {accountLinks.map(l => (
-            <button
-              key={l}
-              className="block w-full text-left rounded px-3 py-2 text-gray-600 text-sm hover:bg-gray-100"
-            >{l}</button>
-          ))}
-        </div>
-      </aside>
+    <div>
+      <h1 className="text-3xl font-bold text-gray-800 mb-6">Settings</h1>
 
-      {/* Main profile/settings logic */}
-      <section className="flex-1 bg-white rounded-xl border border-gray-100 p-8">
-        <h1 className="text-2xl font-extrabold text-gray-800 mb-2">Profile</h1>
-        <h2 className="text-lg font-semibold text-gray-600 mb-2">Preferences</h2>
-        {/* Display Name Feature */}
-        <div className="mb-7">
-          <label className="block text-xs font-bold text-gray-700 mb-2">Display name</label>
-          {editingName ? (
-            <div className="flex items-center gap-2">
-              <input
-                value={pendingName}
-                onChange={e => setPendingName(e.target.value)}
-                className="border px-3 py-2 rounded w-60 text-sm bg-white"
-                autoFocus
-              />
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        {/* Sidebar Navigation */}
+        <div className="lg:col-span-1">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 sticky top-8">
+            <nav className="space-y-1">
               <button
-                className="bg-[#e7f1ff] text-[#2953ff] px-4 py-2 rounded font-semibold text-sm"
-                onClick={saveName}
-              >Save</button>
-              <button className="text-xs text-gray-500 hover:underline" onClick={() => setEditingName(false)}>Cancel</button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <input
-                value={displayName}
-                readOnly
-                className="border px-3 py-2 rounded w-60 text-sm bg-gray-50 cursor-not-allowed"
-              />
-              <button className="bg-[#e7f1ff] text-[#2953ff] px-4 py-2 rounded font-semibold text-sm" onClick={startEditingName}>Edit</button>
+                onClick={() => setActiveTab('profile')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition ${
+                  activeTab === 'profile' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <User2 size={18} /> Profile
+              </button>
+              <button
+                onClick={() => setActiveTab('security')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition ${
+                  activeTab === 'security' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Lock size={18} /> Security
+              </button>
+              <button
+                onClick={() => setActiveTab('notifications')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition ${
+                  activeTab === 'notifications' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Bell size={18} /> Notifications
+              </button>
+              <button
+                onClick={() => setActiveTab('privacy')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition ${
+                  activeTab === 'privacy' ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                <Shield size={18} /> Privacy
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="lg:col-span-3 space-y-6">
+          {/* Success Message */}
+          {message && (
+            <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg font-medium">
+              {message}
             </div>
           )}
-        </div>
 
-        {/* Emails Feature */}
-        <h2 className="text-lg font-semibold text-gray-600 mb-2">Email addresses</h2>
-        <table className="min-w-[400px] w-full mb-3">
-          <thead>
-            <tr className="text-xs font-bold text-gray-700 border-b border-gray-100">
-              <th className="py-2 text-left">Email address</th>
-              <th className="py-2 text-left">Verified</th>
-              <th className="py-2 text-left">Primary</th>
-              <th className="py-2 text-left">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {emails.map((e, idx) => (
-              <tr key={e.email} className="text-sm border-b border-gray-50">
-                <td className="py-2 text-[#222]">{e.email}</td>
-                <td className="py-2">
-                  {e.verified ? (
-                    <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs font-semibold">Verified</span>
-                  ) : (
-                    <button className="bg-yellow-50 text-yellow-700 px-2 py-1 rounded text-xs font-semibold" onClick={() => markVerified(idx)}>Verify</button>
-                  )}
-                </td>
-                <td className="py-2">
-                  <input
-                    type="radio"
-                    checked={e.primary}
-                    onChange={() => setPrimary(idx)}
-                  />
-                </td>
-                <td className="py-2">
-                  <button className="text-xs text-red-500 hover:underline" onClick={() => removeEmail(idx)}>Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {addingEmail ? (
-          <div className="flex items-center gap-2 mt-2">
-            <input
-              type="email"
-              value={newEmailInput}
-              onChange={e => setNewEmailInput(e.target.value)}
-              placeholder="Enter email"
-              className="border px-3 py-2 rounded w-64 text-sm"
-            />
-            <button className="bg-[#2953ff] text-white px-4 py-2 rounded font-semibold text-sm hover:bg-[#193879]" onClick={addEmail}>Add</button>
-            <button className="text-gray-600 px-2 py-1 hover:underline" onClick={() => setAddingEmail(false)}>Cancel</button>
-          </div>
-        ) : (
-          <button className="bg-[#e7f1ff] text-[#2953ff] px-4 py-2 rounded font-semibold text-sm hover:bg-[#d1e6ff]" onClick={() => setAddingEmail(true)}>Add new email</button>
-        )}
-      </section>
+          {/* Profile Tab */}
+          {activeTab === 'profile' && (
+            <>
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <User2 size={20} /> Profile Information
+                </h2>
+                <form onSubmit={handleProfileUpdate} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={displayName}
+                      onChange={e => setDisplayName(e.target.value)}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                      <Mail size={16} /> Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Bio
+                    </label>
+                    <textarea
+                      value={bio}
+                      onChange={e => setBio(e.target.value)}
+                      rows={3}
+                      placeholder="Tell us about yourself..."
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-[#2953ff] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-[#2244b9] transition"
+                  >
+                    Save Changes
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+
+          {/* Security Tab */}
+          {activeTab === 'security' && (
+            <>
+              {/* Change Password */}
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <Lock size={20} /> Change Password
+                </h2>
+                <form onSubmit={handlePasswordChange} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Current Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        value={currentPassword}
+                        onChange={e => setCurrentPassword(e.target.value)}
+                        className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                      >
+                        {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={e => setNewPassword(e.target.value)}
+                        className="w-full px-4 py-2.5 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                      >
+                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Confirm New Password
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={e => setConfirmPassword(e.target.value)}
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="bg-[#2953ff] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-[#2244b9] transition"
+                  >
+                    Update Password
+                  </button>
+                </form>
+              </div>
+
+              {/* Two-Factor Authentication */}
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <Key size={20} /> Two-Factor Authentication
+                </h2>
+                <p className="text-gray-600 mb-4">
+                  Add an extra layer of security to your account by enabling two-factor authentication.
+                </p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Smartphone size={20} className="text-gray-500" />
+                    <div>
+                      <div className="font-semibold text-gray-800">Authenticator App</div>
+                      <div className="text-sm text-gray-500">
+                        {twoFactorEnabled ? 'Currently enabled' : 'Not enabled'}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleToggle2FA}
+                    className={`px-4 py-2 rounded-lg font-semibold transition ${
+                      twoFactorEnabled
+                        ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                        : 'bg-blue-600 text-white hover:bg-blue-700'
+                    }`}
+                  >
+                    {twoFactorEnabled ? 'Disable' : 'Enable'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Active Sessions */}
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4">Active Sessions</h2>
+                <p className="text-gray-600 mb-4">
+                  Manage your active sessions across different devices.
+                </p>
+                <div className="space-y-3">
+                  {sessions.map(session => (
+                    <div key={session.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                      <div>
+                        <div className="font-semibold text-gray-800 flex items-center gap-2">
+                          {session.device}
+                          {session.current && (
+                            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                              Current
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-sm text-gray-500">{session.location}</div>
+                        <div className="text-xs text-gray-400">Last active: {session.lastActive}</div>
+                      </div>
+                      {!session.current && (
+                        <button
+                          onClick={() => handleRevokeSession(session.id)}
+                          className="text-red-600 hover:text-red-700 font-medium text-sm"
+                        >
+                          Revoke
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Notifications Tab */}
+          {activeTab === 'notifications' && (
+            <>
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <Mail size={20} /> Email Notifications
+                </h2>
+                <div className="space-y-4">
+                  {Object.entries(emailNotifications).map(([key, value]) => (
+                    <label key={key} className="flex items-center justify-between cursor-pointer">
+                      <div>
+                        <div className="font-semibold text-gray-800 capitalize">
+                          {key.replace(/([A-Z])/g, ' $1').trim()}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          Receive email updates about {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={value}
+                        onChange={() => setEmailNotifications({ ...emailNotifications, [key]: !value })}
+                        className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <Bell size={20} /> Push Notifications
+                </h2>
+                <div className="space-y-4">
+                  {Object.entries(pushNotifications).map(([key, value]) => (
+                    <label key={key} className="flex items-center justify-between cursor-pointer">
+                      <div>
+                        <div className="font-semibold text-gray-800 capitalize">
+                          {key.replace(/([A-Z])/g, ' $1').trim()}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          Receive push notifications about {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={value}
+                        onChange={() => setPushNotifications({ ...pushNotifications, [key]: !value })}
+                        className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                onClick={handleNotificationsSave}
+                className="bg-[#2953ff] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-[#2244b9] transition"
+              >
+                Save Preferences
+              </button>
+            </>
+          )}
+
+          {/* Privacy Tab */}
+          {activeTab === 'privacy' && (
+            <>
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                  <Shield size={20} /> Privacy Settings
+                </h2>
+                <div className="space-y-6">
+                  <div>
+                    <label className="block font-semibold text-gray-800 mb-2">
+                      Profile Visibility
+                    </label>
+                    <div className="space-y-2">
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="visibility"
+                          checked={profileVisibility === 'public'}
+                          onChange={() => setProfileVisibility('public')}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <div>
+                          <div className="font-medium text-gray-800">Public</div>
+                          <div className="text-sm text-gray-500">Anyone can see your profile</div>
+                        </div>
+                      </label>
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="visibility"
+                          checked={profileVisibility === 'private'}
+                          onChange={() => setProfileVisibility('private')}
+                          className="w-4 h-4 text-blue-600"
+                        />
+                        <div>
+                          <div className="font-medium text-gray-800">Private</div>
+                          <div className="text-sm text-gray-500">Only you can see your profile</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-gray-200 pt-6">
+                    <label className="flex items-center justify-between cursor-pointer">
+                      <div>
+                        <div className="font-semibold text-gray-800">Analytics Tracking</div>
+                        <div className="text-sm text-gray-500">
+                          Allow us to collect anonymous usage data to improve our service
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={analyticsTracking}
+                        onChange={() => setAnalyticsTracking(!analyticsTracking)}
+                        className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="border-t border-gray-200 pt-6">
+                    <label className="flex items-center justify-between cursor-pointer">
+                      <div>
+                        <div className="font-semibold text-gray-800">Data Sharing</div>
+                        <div className="text-sm text-gray-500">
+                          Share your data with third-party partners for better experience
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={dataSharing}
+                        onChange={() => setDataSharing(!dataSharing)}
+                        className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4">Data Management</h2>
+                <div className="space-y-3">
+                  <button className="w-full text-left px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition">
+                    <div className="font-semibold text-gray-800">Download Your Data</div>
+                    <div className="text-sm text-gray-500">Export all your data in JSON format</div>
+                  </button>
+                  <button className="w-full text-left px-4 py-3 border border-red-300 rounded-lg hover:bg-red-50 transition">
+                    <div className="font-semibold text-red-600">Delete Account</div>
+                    <div className="text-sm text-gray-500">Permanently delete your account and all data</div>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                onClick={handlePrivacySave}
+                className="bg-[#2953ff] text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-[#2244b9] transition"
+              >
+                Save Settings
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

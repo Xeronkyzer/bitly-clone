@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 
 export default function CTA() {
   return (
@@ -29,13 +30,11 @@ export default function CTA() {
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <button className="bg-[#ee6c4d] text-white px-8 py-4 rounded-full font-semibold hover:bg-[#d95418] transition-all shadow-lg hover:shadow-xl flex items-center group">
+            <Link
+             href="/pricing"
+             className="inline-block rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#101c3d] hover:bg-gray-100">
               Get started for free
-              <ArrowRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
-            </button>
-            <button className="bg-transparent border-2 border-white text-white px-8 py-4 rounded-full font-semibold hover:bg-white hover:text-[#0a2540] transition-all shadow-lg">
-              Talk to sales
-            </button>
+            </Link>
           </div>
 
           <p className="text-sm text-gray-400 mt-6">No credit card required • Free forever plan available</p>

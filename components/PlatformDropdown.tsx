@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import {
   Link2,
   QrCode,
@@ -77,6 +77,14 @@ export default function PlatformDropdown({ scrolled }: { scrolled: boolean }) {
     }, 150);
   };
 
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, []);
+
   const textColor = scrolled
     ? 'text-gray-700 hover:text-bitly-orange'
     : 'text-white hover:text-bitly-orange';
@@ -102,14 +110,12 @@ export default function PlatformDropdown({ scrolled }: { scrolled: boolean }) {
       
       {open && (
         <>
-          {/* Invisible bridge to prevent dropdown from closing */}
           <div className="absolute left-0 right-0 h-2 top-full" />
           
           <div 
-            className="absolute left-0 mt-2 w-[820px] z-50 bg-[#fbf8f2] text-gray-900 border border-gray-200 rounded-xl shadow-2xl flex"
-            style={{top: 'calc(100% + 8px)'}}
+            className="fixed left-1/2 -translate-x-1/2 mt-2 w-[820px] max-w-[90vw] z-[100] bg-[#fbf8f2] text-gray-900 border border-gray-200 rounded-xl shadow-2xl flex"
+            style={{ top: '5rem' }}
           >
-            {/* Left: Products & Features */}
             <div className="w-[58%] py-6 px-8 border-r border-[#e3e2de]">
               <div>
                 <div className="font-bold text-xs tracking-widest text-gray-500 mb-3">PRODUCTS</div>
@@ -140,7 +146,6 @@ export default function PlatformDropdown({ scrolled }: { scrolled: boolean }) {
                 </div>
               </div>
             </div>
-            {/* Right: Integrations & More */}
             <div className="w-[42%] py-6 px-7">
               <div>
                 <div className="font-bold text-xs tracking-widest text-gray-500 mb-3">INTEGRATIONS</div>
