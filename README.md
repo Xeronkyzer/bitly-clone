@@ -6,3 +6,4 @@ A Bitly-style SaaS dashboard with professional onboarding, authentication, and u
 - Auth (login & signup, onboarding)
 - Dashboard (links, QR codes, analytics, settings)
 - Bitly-inspired UI/UX
+# bitly-clone
